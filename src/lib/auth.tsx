@@ -5,6 +5,8 @@
  * This allows the dashboard to work without authentication.
  */
 
+import React from 'react';
+
 // Static user data for open-source mode
 const OPEN_SOURCE_USER = {
   id: 'open-source-user',
