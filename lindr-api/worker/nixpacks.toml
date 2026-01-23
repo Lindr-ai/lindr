@@ -1,0 +1,3 @@
+# Tell Nixpacks to use Node.js even though there's no package.json in this directory
+[phases.setup]
+nixPkgs = ["nodejs_20"]

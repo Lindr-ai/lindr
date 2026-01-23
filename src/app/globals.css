@@ -1,0 +1,245 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* Brand Colors - Silver Theme */
+  --color-brand-silver: #E4E4E7; /* Zinc 200 */
+  --color-brand-silver-bright: #F4F4F5; /* Zinc 100 */
+
+  --color-brand-primary: #A1A1AA; /* Zinc 400 - Silver */
+  --color-brand-secondary: #71717A; /* Zinc 500 */
+
+  /* Accent - Metallic Silver */
+  --color-accent-silver: #D4D4D8; /* Zinc 300 */
+  --color-accent-silver-dim: #A1A1AA; /* Zinc 400 */
+
+  /* Persona Dimension Colors */
+  --color-persona-openness: #38BDF8;      /* Light Blue */
+  --color-persona-conscientiousness: #A1A1AA; /* Zinc 400 - Silver */
+  --color-persona-extraversion: #D4D4D8;  /* Zinc 300 */
+  --color-persona-agreeableness: #34D399; /* Emerald 400 */
+  --color-persona-neuroticism: #F87171;   /* Red 400 */
+  --color-persona-assertiveness: #FB923C; /* Orange 400 */
+  --color-persona-ambition: #A78BFA;      /* Violet 400 */
+  --color-persona-resilience: #2DD4BF;    /* Teal 400 */
+  --color-persona-integrity: #60A5FA;     /* Blue 400 */
+  --color-persona-curiosity: #E879F9;     /* Fuchsia 400 */
+
+  /* Drift status */
+  --color-drift-healthy: #10B981;
+  --color-drift-warning: #F59E0B;
+  --color-drift-critical: #EF4444;
+
+  --radius: 0.25rem;
+
+  /* Shadcn/UI Variables (Light Mode - "Polished Silver") */
+  --background: 210 20% 98%;
+  --foreground: 222 47% 11%;
+
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+
+  --primary: 240 5% 65%;          /* Zinc 400 - Silver */
+  --primary-foreground: 222 47% 11%;
+
+  --secondary: 210 40% 96.1%;
+  --secondary-foreground: 222 47% 11%;
+
+  --muted: 210 40% 96.1%;
+  --muted-foreground: 215 16% 47%;
+
+  --accent: 240 5% 65%;           /* Zinc 400 - Silver */
+  --accent-foreground: 222 47% 11%;
+
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 210 40% 98%;
+
+  --border: 214 32% 91%;
+  --input: 214 32% 91%;
+  --ring: 240 5% 65%;             /* Silver ring */
+
+  --sidebar: 210 20% 98%;
+  --sidebar-foreground: 222 47% 11%;
+  --sidebar-border: 214 32% 91%;
+}
+
+.dark {
+  /* Brand Colors Adjustments for Dark Mode - "Brushed Steel" */
+  --color-brand-primary: #D4D4D8; /* Zinc 300 - Bright Silver */
+  --color-brand-secondary: #A1A1AA; /* Zinc 400 */
+
+  /* Base: Deep Metallic Grey/Black */
+  --background: 240 10% 3.9%;
+  --foreground: 210 40% 98%;
+
+  --card: 240 10% 5%;
+  --card-foreground: 210 40% 98%;
+
+  --popover: 240 10% 3.9%;
+  --popover-foreground: 210 40% 98%;
+
+  /* Primary Action: Silver */
+  --primary: 240 5% 84%;          /* Zinc 300 - Silver */
+  --primary-foreground: 240 10% 3.9%;
+
+  /* Secondary/Muted: Metallic Silvers */
+  --secondary: 240 4% 16%;
+  --secondary-foreground: 210 40% 98%;
+
+  --muted: 240 4% 16%;
+  --muted-foreground: 240 5% 65%;
+
+  --accent: 240 4% 16%;
+  --accent-foreground: 240 5% 84%; /* Silver accent text */
+
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 210 40% 98%;
+
+  /* Borders: Visible Zinc Border */
+  --border: 240 4% 25%;
+  --input: 240 4% 25%;
+  --ring: 240 5% 84%;             /* Silver ring */
+
+  --sidebar: 240 10% 3.9%;
+  --sidebar-foreground: 240 5% 96%;
+  --sidebar-border: 240 4% 25%;
+}
+
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+
+  --color-brand-primary: var(--color-brand-primary);
+  --color-brand-secondary: var(--color-brand-secondary);
+  --color-brand-silver: var(--color-brand-silver);
+  --color-brand-silver-bright: var(--color-brand-silver-bright);
+  --color-accent-silver: var(--color-accent-silver);
+  --color-accent-silver-dim: var(--color-accent-silver-dim);
+
+  /* Persona dimensions */
+  --color-persona-openness: var(--color-persona-openness);
+  --color-persona-conscientiousness: var(--color-persona-conscientiousness);
+  --color-persona-extraversion: var(--color-persona-extraversion);
+  --color-persona-agreeableness: var(--color-persona-agreeableness);
+  --color-persona-neuroticism: var(--color-persona-neuroticism);
+  --color-persona-assertiveness: var(--color-persona-assertiveness);
+  --color-persona-ambition: var(--color-persona-ambition);
+  --color-persona-resilience: var(--color-persona-resilience);
+  --color-persona-integrity: var(--color-persona-integrity);
+  --color-persona-curiosity: var(--color-persona-curiosity);
+
+  /* Drift status */
+  --color-drift-healthy: var(--color-drift-healthy);
+  --color-drift-warning: var(--color-drift-warning);
+  --color-drift-critical: var(--color-drift-critical);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar: hsl(var(--sidebar));
+
+  --color-ring: hsl(var(--ring));
+  --color-input: hsl(var(--input));
+  --color-border: hsl(var(--border));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-card: hsl(var(--card));
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+  }
+
+  /* Pointer cursor for all clickable elements */
+  button,
+  [role="button"],
+  [type="button"],
+  [type="submit"],
+  [type="reset"],
+  a,
+  select,
+  summary,
+  [tabindex]:not([tabindex="-1"]) {
+    cursor: pointer;
+  }
+}
+
+@layer utilities {
+  .lindr-shadow {
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  }
+
+  .lindr-border {
+    border: 1px solid hsl(var(--border));
+  }
+  
+  /* Shine Effect Animation */
+  @keyframes shine {
+    from {
+      background-position: 0 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+
+  .animate-shine-border {
+    position: relative;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    background: linear-gradient(hsl(var(--card)), hsl(var(--card))) padding-box,
+                linear-gradient(110deg, hsl(var(--border)) 45%, hsl(var(--primary)) 50%, hsl(var(--border)) 55%) border-box;
+    background-size: 200% 100%;
+    animation: shine 4s linear infinite;
+  }
+  
+  .animate-shine-text {
+    background: linear-gradient(110deg, #71717a 45%, #e4e4e7 50%, #71717a 55%);
+    background-size: 200% auto;
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shine 4s linear infinite;
+  }
+
+  .lindr-glow-healthy {
+    box-shadow: 0 0 20px rgba(16, 185, 129, 0.3);
+  }
+
+  .lindr-glow-warning {
+    box-shadow: 0 0 20px rgba(245, 158, 11, 0.3);
+  }
+
+  .lindr-glow-critical {
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.3);
+  }
+}
