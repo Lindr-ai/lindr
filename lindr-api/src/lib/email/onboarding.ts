@@ -21,9 +21,9 @@ function getResend() {
   return resend;
 }
 
-const EMAIL_FROM = process.env.EMAIL_FROM || 'onboarding@lindr.io';
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://app.lindr.io';
-const WWW_URL = process.env.NEXT_PUBLIC_WWW_URL || 'https://lindr.io';
+const EMAIL_FROM = process.env.EMAIL_FROM || 'noreply@localhost';
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3001';
+const WWW_URL = process.env.NEXT_PUBLIC_WWW_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3001';
 
 /**
  * Onboarding email templates

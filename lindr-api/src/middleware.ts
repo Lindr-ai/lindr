@@ -3,16 +3,15 @@ import type { NextRequest } from 'next/server';
 
 /**
  * CORS configuration for cross-origin API requests.
- * Allows requests from app.lindr.io and local development.
+ * Configure via CORS_ALLOWED_ORIGINS environment variable (comma-separated).
+ * Defaults to localhost for development.
  */
-const ALLOWED_ORIGINS = [
-  'https://app.lindr.io',
-  'https://lindr.io',
-  'https://www.lindr.io',
-  'https://lindr-master-production.up.railway.app',
-  'http://localhost:3000',
-  'http://localhost:3001',
-];
+const ALLOWED_ORIGINS = process.env.CORS_ALLOWED_ORIGINS
+  ? process.env.CORS_ALLOWED_ORIGINS.split(',').map(o => o.trim())
+  : [
+      'http://localhost:3000',
+      'http://localhost:3001',
+    ];
 
 /**
  * Check if the origin is allowed for CORS.

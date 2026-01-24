@@ -81,6 +81,8 @@ cd lindr-api && npm run dev   # API (port 3000)
 
 ## Architecture
 
+Lindr supports both self-hosted (open-source) and managed (SaaS) deployment modes. The open-source release includes the full codebase with enterprise features enabled by default.
+
 ```
 lindr/
 ├── src/              # Dashboard (Next.js 16, React 19)

@@ -1,11 +1,7 @@
 /**
  * Plan configuration for Lindr subscription tiers.
- *
- * Simplified 2-tier model:
- * - Free: 10K messages/month, 1 monitor, 1 brand voice
- * - Pro: 100K messages/month + $5 per 10K overage, unlimited monitors/brand voices
- *
- * Enterprise is handled as custom (contact sales) rather than a tier in the UI.
+ * Used for resource limits and feature gating in the cloud platform.
+ * In open-source mode (OPEN_SOURCE_MODE=true), all users get enterprise tier.
  */
 
 export interface PlanFeatures {
@@ -65,7 +61,7 @@ export const PLANS: Record<PlanType, PlanFeatures> = {
   pro: {
     name: 'Pro',
     includedMessages: 100_000,
-    overagePerTenK: 5, // $5 per 10K additional messages
+    overagePerTenK: 5, // Overage billing (cloud only)
     maxMonitors: -1, // unlimited
     maxBrandVoices: -1, // unlimited
     maxApiKeysPerProject: 10,
