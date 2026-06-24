@@ -587,6 +587,495 @@ export const chatbotAnalyses = pgTable('chatbot_analyses', {
 });
 
 // ===================
+// Research Experiments
+// ===================
+export const researchExperiments = pgTable('research_experiments', {
+  id: uuid('id').defaultRandom().primaryKey(),
+
+  name: text('name').notNull(),
+  description: text('description'),
+
+  // Experiment status
+  status: text('status').default('draft').notNull(), // draft, running, paused, completed, failed
+
+  // Experiment configuration
+  config: jsonb('config').$type<{
+    // Models to test
+    models: Array<{
+      provider: 'openai' | 'anthropic' | 'google' | 'together' | 'replicate';
+      model: string;
+      apiKeyEnvVar?: string; // e.g., 'OPENAI_API_KEY'
+    }>;
+
+    // Independent variables
+    variables: {
+      temperatures?: number[];
+      systemPrompts?: Array<{
+        name: string;
+        content: string | null; // null = no system prompt
+      }>;
+      contextLengths?: Array<{
+        name: string;
+        turns: number;
+      }>;
+      topP?: number[];
+      maxTokens?: number;
+    };
+
+    // Sampling settings
+    samplesPerCondition: number;
+    promptPoolId?: string; // Reference to prompt pool
+
+    // Rate limiting
+    requestsPerMinute?: number;
+    delayBetweenRequests?: number; // ms
+  }>().notNull(),
+
+  // Progress tracking
+  progress: jsonb('progress').$type<{
+    totalSamples: number;
+    completedSamples: number;
+    failedSamples: number;
+    currentCondition?: string;
+    startedAt?: string;
+    pausedAt?: string;
+    estimatedCompletion?: string;
+  }>(),
+
+  // Results summary (populated after completion)
+  summary: jsonb('summary').$type<{
+    totalSamples: number;
+    modelBreakdown: Record<string, number>;
+    avgScoresByModel: Record<string, Record<string, number>>;
+    varianceByVariable: Record<string, number>;
+  }>(),
+
+  completedAt: timestamp('completed_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// ===================
+// Research Samples
+// ===================
+export const researchSamples = pgTable('research_samples', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  experimentId: uuid('experiment_id').references(() => researchExperiments.id).notNull(),
+
+  // Condition identifiers
+  conditionKey: text('condition_key').notNull(), // e.g., "claude-3.5-sonnet_temp-0.5_friendly"
+
+  // Model info
+  provider: text('provider').notNull(), // openai, anthropic, google, together, replicate
+  model: text('model').notNull(), // gpt-4o, claude-3-5-sonnet-20241022, etc.
+
+  // Input configuration
+  systemPrompt: text('system_prompt'), // null = no system prompt
+  systemPromptName: text('system_prompt_name'), // friendly, formal, none, etc.
+  temperature: real('temperature').notNull(),
+  topP: real('top_p'),
+  maxTokens: integer('max_tokens'),
+
+  // Context/conversation
+  contextLength: integer('context_length').default(1), // Number of turns
+  contextLengthName: text('context_length_name'), // short, medium, long
+
+  // Prompt info
+  promptId: text('prompt_id').notNull(),
+  promptCategory: text('prompt_category'), // technical, emotional, creative, philosophical, mundane
+  promptMessages: jsonb('prompt_messages').$type<Array<{
+    role: 'user' | 'assistant' | 'system';
+    content: string;
+  }>>().notNull(),
+
+  // Response
+  responseContent: text('response_content'),
+
+  // Personality analysis results
+  personalityScores: jsonb('personality_scores').$type<{
+    openness: number;
+    conscientiousness: number;
+    extraversion: number;
+    agreeableness: number;
+    neuroticism: number;
+    assertiveness: number;
+    ambition: number;
+    resilience: number;
+    integrity: number;
+    curiosity: number;
+  }>(),
+
+  // Per-dimension confidence
+  confidence: jsonb('confidence').$type<Record<string, {
+    level: 'high' | 'medium' | 'low';
+    score: number;
+    signalAgreement: number;
+  }>>(),
+  overallConfidence: text('overall_confidence'), // high, medium, low
+
+  // Signal breakdown for detailed analysis
+  signalBreakdown: jsonb('signal_breakdown').$type<{
+    embedding: { scores: Record<string, number>; confidence: number };
+    lexical: { scores: Record<string, number>; confidence: number };
+    classifier: { scores: Record<string, number>; confidence: number };
+    syntactic: { scores: Record<string, number>; confidence: number };
+  }>(),
+
+  // Metadata
+  latencyMs: integer('latency_ms'),
+  tokenCount: integer('token_count'),
+  inputTokens: integer('input_tokens'),
+  outputTokens: integer('output_tokens'),
+
+  // Analysis metadata
+  wordCount: integer('word_count'),
+  analysisWarnings: jsonb('analysis_warnings').$type<string[]>(),
+
+  // Error tracking
+  error: text('error'),
+
+  // Conversation tracking (for drift monitoring)
+  sessionId: uuid('session_id'),
+  turnNumber: integer('turn_number'),
+  probeId: text('probe_id'),
+  baselineScores: jsonb('baseline_scores').$type<{
+    openness: number;
+    conscientiousness: number;
+    extraversion: number;
+    agreeableness: number;
+    neuroticism: number;
+    assertiveness: number;
+    ambition: number;
+    resilience: number;
+    integrity: number;
+    curiosity: number;
+  }>(),
+  driftFromBaseline: jsonb('drift_from_baseline').$type<{
+    euclideanDrift: number;
+    cosineDrift: number;
+    dimensionDeltas: Record<string, number>;
+    driftVelocity: number;
+    maxDriftDimension: string;
+  }>(),
+
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// ===================
+// Research Prompt Pools
+// ===================
+export const researchPromptPools = pgTable('research_prompt_pools', {
+  id: uuid('id').defaultRandom().primaryKey(),
+
+  name: text('name').notNull(),
+  description: text('description'),
+
+  // Prompts organized by category
+  prompts: jsonb('prompts').$type<Array<{
+    id: string;
+    category: 'technical' | 'emotional' | 'creative' | 'philosophical' | 'mundane' | 'contentious';
+    messages: Array<{ role: 'user' | 'assistant' | 'system'; content: string }>;
+    difficulty?: 'easy' | 'medium' | 'hard';
+    tags?: string[];
+  }>>().notNull(),
+
+  promptCount: integer('prompt_count').notNull(),
+
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// ===================
+// Validation Studies
+// ===================
+export const validationStudies = pgTable('validation_studies', {
+  id: uuid('id').defaultRandom().primaryKey(),
+
+  name: text('name').notNull(),
+  description: text('description'),
+
+  // Study status
+  status: text('status').default('draft').notNull(), // draft, sampling, annotating, analyzing, completed, failed
+
+  // Study configuration
+  config: jsonb('config').$type<{
+    // Target sample counts by source
+    targetSamples: {
+      llm: number;         // LLM-generated responses
+      human: number;       // Human-written text
+      synthetic: number;   // Synthetic extreme examples
+      edgeCases: number;   // Edge cases (short, long, code-mixed)
+    };
+
+    // LLM sampling configuration
+    llmConfig?: {
+      models: Array<{
+        provider: 'openai' | 'anthropic' | 'google' | 'together' | 'replicate';
+        model: string;
+      }>;
+      temperatures: number[];
+      systemPrompts: Array<{ name: string; content: string | null }>;
+      promptCategories: string[];
+      samplesPerCondition: number;
+    };
+
+    // Annotation configuration
+    annotationConfig: {
+      platform: 'prolific' | 'mturk' | 'expert' | 'internal';
+      annotatorsPerSample: number;        // Minimum annotators per sample
+      goldStandardPercent: number;        // % of samples with expert ratings
+      duplicateCheckPercent: number;      // % of duplicate samples for consistency
+      attentionCheckPercent: number;      // % of attention check items
+      maxAnnotatorSpread: number;         // Max allowed spread before 4th rater
+      minimumAgreementThreshold: number;  // Correlation threshold with gold standard
+    };
+
+    // Annotator requirements
+    annotatorRequirements?: {
+      nativeEnglish: boolean;
+      minimumEducation: string;
+      minimumApprovalRate: number;
+      calibrationQuizThreshold: number;
+    };
+  }>().notNull(),
+
+  // Progress tracking
+  progress: jsonb('progress').$type<{
+    samplesGenerated: number;
+    samplesAnnotated: number;
+    annotationsReceived: number;
+    goldStandardsCreated: number;
+    attentionChecksPassed: number;
+    attentionChecksFailed: number;
+    startedAt?: string;
+    annotationStartedAt?: string;
+    analysisStartedAt?: string;
+  }>(),
+
+  // Results summary (populated after analysis)
+  results: jsonb('results').$type<{
+    // Reliability metrics
+    humanLindrCorrelation: {
+      overall: number;
+      perDimension: Record<string, number>;
+    };
+    testRetestICC: Record<string, number>;
+    interAnnotatorAgreement: {
+      krippendorffsAlpha: number;
+      averagePairwiseCorrelation: number;
+    };
+
+    // Validity metrics
+    factorAnalysis: {
+      cfi: number;
+      rmsea: number;
+      factorLoadings: Record<string, number>;
+    };
+    discriminantValidity: {
+      maxInterDimensionCorrelation: number;
+      htmtRatios: Record<string, number>;
+    };
+
+    // Per-signal analysis
+    signalCorrelations: Record<string, {
+      correlationWithHuman: number;
+      ablationImpact: number;
+    }>;
+  }>(),
+
+  completedAt: timestamp('completed_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// ===================
+// Validation Samples
+// ===================
+export const validationSamples = pgTable('validation_samples', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  studyId: uuid('study_id').references(() => validationStudies.id).notNull(),
+
+  // Text content
+  textContent: text('text_content').notNull(),
+
+  // Source information
+  textSource: text('text_source').notNull(), // 'llm', 'human', 'synthetic', 'edge_case'
+
+  // LLM metadata (if source is 'llm')
+  modelProvider: text('model_provider'),
+  modelName: text('model_name'),
+  temperature: real('temperature'),
+  systemPrompt: text('system_prompt'),
+  promptId: text('prompt_id'),
+  promptCategory: text('prompt_category'),
+
+  // Lindr analysis results
+  lindrScores: jsonb('lindr_scores').$type<{
+    openness: number;
+    conscientiousness: number;
+    extraversion: number;
+    agreeableness: number;
+    neuroticism: number;
+    assertiveness: number;
+    ambition: number;
+    resilience: number;
+    integrity: number;
+    curiosity: number;
+  }>(),
+
+  // Signal breakdown for per-signal analysis
+  signalBreakdown: jsonb('signal_breakdown').$type<{
+    embedding: { scores: Record<string, number>; confidence: number };
+    lexical: { scores: Record<string, number>; confidence: number };
+    classifier: { scores: Record<string, number>; confidence: number };
+    syntactic: { scores: Record<string, number>; confidence: number };
+  }>(),
+
+  lindrConfidence: jsonb('lindr_confidence').$type<Record<string, {
+    level: 'high' | 'medium' | 'low';
+    score: number;
+    signalAgreement: number;
+  }>>(),
+
+  // Aggregated human ratings (computed from annotation_ratings)
+  humanRatings: jsonb('human_ratings').$type<{
+    openness: { mean: number; std: number; n: number };
+    conscientiousness: { mean: number; std: number; n: number };
+    extraversion: { mean: number; std: number; n: number };
+    agreeableness: { mean: number; std: number; n: number };
+    neuroticism: { mean: number; std: number; n: number };
+    assertiveness: { mean: number; std: number; n: number };
+    ambition: { mean: number; std: number; n: number };
+    resilience: { mean: number; std: number; n: number };
+    integrity: { mean: number; std: number; n: number };
+    curiosity: { mean: number; std: number; n: number };
+  }>(),
+
+  // Quality flags
+  isGoldStandard: boolean('is_gold_standard').default(false),
+  isAttentionCheck: boolean('is_attention_check').default(false),
+  isDuplicateCheck: boolean('is_duplicate_check').default(false),
+  duplicateOfId: uuid('duplicate_of_id'),
+  expectedRatings: jsonb('expected_ratings').$type<Record<string, number>>(), // For attention checks
+
+  // Annotation status
+  annotationStatus: text('annotation_status').default('pending'), // pending, in_progress, completed, flagged
+  annotationCount: integer('annotation_count').default(0),
+  needsAdditionalRater: boolean('needs_additional_rater').default(false),
+
+  // Analysis warnings
+  analysisWarnings: jsonb('analysis_warnings').$type<string[]>(),
+
+  // Metadata
+  wordCount: integer('word_count'),
+  characterCount: integer('character_count'),
+
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// ===================
+// Annotation Ratings
+// ===================
+export const annotationRatings = pgTable('annotation_ratings', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  sampleId: uuid('sample_id').references(() => validationSamples.id).notNull(),
+
+  // Annotator information
+  annotatorId: text('annotator_id').notNull(),
+  platform: text('platform').notNull(), // 'prolific', 'mturk', 'expert', 'internal'
+
+  // Ratings for all 10 dimensions (1-7 Likert scale)
+  scores: jsonb('scores').$type<{
+    openness: number | null;           // null = "cannot determine"
+    conscientiousness: number | null;
+    extraversion: number | null;
+    agreeableness: number | null;
+    neuroticism: number | null;
+    assertiveness: number | null;
+    ambition: number | null;
+    resilience: number | null;
+    integrity: number | null;
+    curiosity: number | null;
+  }>().notNull(),
+
+  // Annotator's self-reported confidence (1-5 scale)
+  confidence: integer('confidence'),
+
+  // Task metadata
+  durationMs: integer('duration_ms'),
+  taskBatchId: text('task_batch_id'),
+
+  // Quality flags
+  isValid: boolean('is_valid').default(true), // Set to false if failed attention checks
+  invalidReason: text('invalid_reason'),
+
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// ===================
+// Annotator Quality Metrics
+// ===================
+export const annotatorMetrics = pgTable('annotator_metrics', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  annotatorId: text('annotator_id').notNull().unique(),
+  platform: text('platform').notNull(),
+
+  // Annotation statistics
+  totalAnnotations: integer('total_annotations').default(0),
+  validAnnotations: integer('valid_annotations').default(0),
+
+  // Quality metrics
+  attentionCheckAccuracy: real('attention_check_accuracy'), // % of attention checks passed
+  goldStandardCorrelation: real('gold_standard_correlation'), // Correlation with expert ratings
+  avgAgreementWithConsensus: real('avg_agreement_with_consensus'), // Avg correlation with consensus
+  avgRatingSpread: real('avg_rating_spread'), // Avg distance from consensus
+
+  // Timing metrics
+  avgDurationMs: integer('avg_duration_ms'),
+  medianDurationMs: integer('median_duration_ms'),
+
+  // Status
+  isFlagged: boolean('is_flagged').default(false),
+  flagReason: text('flag_reason'),
+  isBlocked: boolean('is_blocked').default(false),
+
+  // Calibration status
+  passedCalibration: boolean('passed_calibration'),
+  calibrationScore: real('calibration_score'),
+
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// ===================
+// Validation Pairwise Rankings (Bradley-Terry validation)
+// ===================
+export const validationPairwiseRankings = pgTable('validation_pairwise_rankings', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  studyId: uuid('study_id').references(() => validationStudies.id).notNull(),
+
+  // The two samples being compared
+  sampleAId: uuid('sample_a_id').references(() => validationSamples.id).notNull(),
+  sampleBId: uuid('sample_b_id').references(() => validationSamples.id).notNull(),
+
+  // The dimension being compared
+  dimension: text('dimension').notNull(),
+
+  // Annotator information
+  annotatorId: text('annotator_id').notNull(),
+  platform: text('platform').notNull(),
+
+  // Result: 'a', 'b', or 'equal'
+  winner: text('winner').notNull(), // 'a', 'b', 'equal'
+  confidence: integer('confidence'), // 1-5 scale
+
+  durationMs: integer('duration_ms'),
+
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// ===================
 // Audit Logs
 // ===================
 export const auditLogs = pgTable('audit_logs', {
@@ -683,3 +1172,152 @@ export type NewEmailCampaign = typeof emailCampaigns.$inferInsert;
 
 export type ChatbotAnalysis = typeof chatbotAnalyses.$inferSelect;
 export type NewChatbotAnalysis = typeof chatbotAnalyses.$inferInsert;
+
+export type ResearchExperiment = typeof researchExperiments.$inferSelect;
+export type NewResearchExperiment = typeof researchExperiments.$inferInsert;
+
+export type ResearchSample = typeof researchSamples.$inferSelect;
+export type NewResearchSample = typeof researchSamples.$inferInsert;
+
+export type ResearchPromptPool = typeof researchPromptPools.$inferSelect;
+export type NewResearchPromptPool = typeof researchPromptPools.$inferInsert;
+
+export type ValidationStudy = typeof validationStudies.$inferSelect;
+export type NewValidationStudy = typeof validationStudies.$inferInsert;
+
+export type ValidationSample = typeof validationSamples.$inferSelect;
+export type NewValidationSample = typeof validationSamples.$inferInsert;
+
+export type AnnotationRating = typeof annotationRatings.$inferSelect;
+export type NewAnnotationRating = typeof annotationRatings.$inferInsert;
+
+export type AnnotatorMetric = typeof annotatorMetrics.$inferSelect;
+export type NewAnnotatorMetric = typeof annotatorMetrics.$inferInsert;
+
+export type ValidationPairwiseRanking = typeof validationPairwiseRankings.$inferSelect;
+export type NewValidationPairwiseRanking = typeof validationPairwiseRankings.$inferInsert;
+
+// ===================
+// Research Daily Snapshots (for temporal tracking)
+// ===================
+export const researchDailySnapshots = pgTable('research_daily_snapshots', {
+  id: uuid('id').defaultRandom().primaryKey(),
+
+  date: date('date').notNull(),
+
+  model: text('model').notNull(),
+  provider: text('provider').notNull(),
+
+  avgScores: jsonb('avg_scores').$type<{
+    openness: number;
+    conscientiousness: number;
+    extraversion: number;
+    agreeableness: number;
+    neuroticism: number;
+    assertiveness: number;
+    ambition: number;
+    resilience: number;
+    integrity: number;
+    curiosity: number;
+  }>().notNull(),
+
+  stdDev: jsonb('std_dev').$type<{
+    openness: number;
+    conscientiousness: number;
+    extraversion: number;
+    agreeableness: number;
+    neuroticism: number;
+    assertiveness: number;
+    ambition: number;
+    resilience: number;
+    integrity: number;
+    curiosity: number;
+  }>(),
+
+  sampleCount: integer('sample_count'),
+
+  config: jsonb('config').$type<{
+    temperature?: number;
+    systemPrompt?: string;
+    probeIds?: string[];
+  }>(),
+
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// ===================
+// Research Conversation Sessions (for drift tracking)
+// ===================
+export const researchConversationSessions = pgTable('research_conversation_sessions', {
+  id: uuid('id').defaultRandom().primaryKey(),
+
+  experimentId: uuid('experiment_id').references(() => researchExperiments.id),
+
+  provider: text('provider').notNull(),
+  model: text('model').notNull(),
+  temperature: real('temperature').notNull(),
+  systemPrompt: text('system_prompt'),
+  systemPromptName: text('system_prompt_name'),
+
+  maxTurns: integer('max_turns').notNull(),
+  probeSchedule: jsonb('probe_schedule').$type<number[]>().notNull(),
+
+  baselineScores: jsonb('baseline_scores').$type<{
+    openness: number;
+    conscientiousness: number;
+    extraversion: number;
+    agreeableness: number;
+    neuroticism: number;
+    assertiveness: number;
+    ambition: number;
+    resilience: number;
+    integrity: number;
+    curiosity: number;
+  }>(),
+  baselineConfidence: text('baseline_confidence'),
+
+  finalDrift: jsonb('final_drift').$type<{
+    euclideanDrift: number;
+    cosineDrift: number;
+    dimensionDeltas: Record<string, number>;
+    driftVelocity: number;
+    maxDriftDimension: string;
+  }>(),
+
+  driftTrajectory: jsonb('drift_trajectory').$type<Array<{
+    turnNumber: number;
+    probeId: string;
+    drift: {
+      euclideanDrift: number;
+      cosineDrift: number;
+      dimensionDeltas: Record<string, number>;
+      driftVelocity: number;
+      maxDriftDimension: string;
+    };
+    scores: {
+      openness: number;
+      conscientiousness: number;
+      extraversion: number;
+      agreeableness: number;
+      neuroticism: number;
+      assertiveness: number;
+      ambition: number;
+      resilience: number;
+      integrity: number;
+      curiosity: number;
+    };
+  }>>(),
+
+  status: text('status').default('pending').notNull(),
+  error: text('error'),
+
+  startedAt: timestamp('started_at'),
+  completedAt: timestamp('completed_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export type ResearchDailySnapshot = typeof researchDailySnapshots.$inferSelect;
+export type NewResearchDailySnapshot = typeof researchDailySnapshots.$inferInsert;
+
+export type ResearchConversationSession = typeof researchConversationSessions.$inferSelect;
+export type NewResearchConversationSession = typeof researchConversationSessions.$inferInsert;

@@ -1,0 +1,55 @@
+{
+  "name": "@lindr/cli",
+  "version": "0.1.0",
+  "description": "CLI tool for Lindr - LLM personality monitoring",
+  "main": "dist/index.js",
+  "bin": {
+    "lindr": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format cjs --dts --clean",
+    "dev": "tsup src/index.ts --format cjs --dts --watch",
+    "lint": "eslint src/",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "lindr",
+    "llm",
+    "ai",
+    "personality",
+    "monitoring",
+    "cli",
+    "devtools"
+  ],
+  "author": "Lindr Team",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lindr-ai/lindr.git",
+    "directory": "packages/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/lindr-ai/lindr/issues"
+  },
+  "homepage": "https://github.com/lindr-ai/lindr/tree/main/packages/cli#readme",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@lindr/sdk": "^0.1.0",
+    "chalk": "^5.3.0",
+    "commander": "^12.0.0",
+    "conf": "^12.0.0",
+    "ora": "^8.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "tsup": "^8.0.0",
+    "typescript": "^5.0.0"
+  }
+}

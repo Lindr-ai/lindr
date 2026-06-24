@@ -1,0 +1,119 @@
+# Lindr Personality Evaluation GitHub Action
+#
+# This workflow runs personality evaluations on LLM outputs
+# and can gate deployments based on drift thresholds.
+#
+# Usage:
+#   Add this workflow to your repository and configure the inputs.
+#
+# Required Secrets:
+#   - LINDR_API_KEY: Your Lindr API key
+#
+# Optional Variables:
+#   - LINDR_API_URL: Custom API URL (for self-hosted)
+#   - LINDR_PERSONA_ID: Default persona ID
+
+name: LLM Personality Evaluation
+
+on:
+  workflow_call:
+    inputs:
+      persona-id:
+        description: 'Persona ID to evaluate against'
+        required: true
+        type: string
+      dataset-path:
+        description: 'Path to dataset JSON file'
+        required: false
+        type: string
+        default: './test-prompts.json'
+      threshold:
+        description: 'Drift threshold (0-1) for pass/fail'
+        required: false
+        type: string
+        default: '0.2'
+      fail-on-drift:
+        description: 'Fail the workflow if drift exceeds threshold'
+        required: false
+        type: boolean
+        default: true
+    secrets:
+      LINDR_API_KEY:
+        description: 'Lindr API key'
+        required: true
+      LINDR_API_URL:
+        description: 'Lindr API URL (for self-hosted)'
+        required: false
+
+jobs:
+  evaluate:
+    name: Run Personality Evaluation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Lindr CLI
+        run: npm install -g @lindr/cli
+
+      - name: Verify dataset exists
+        run: |
+          if [ ! -f "${{ inputs.dataset-path }}" ]; then
+            echo "Dataset file not found: ${{ inputs.dataset-path }}"
+            exit 1
+          fi
+          echo "Dataset found: ${{ inputs.dataset-path }}"
+          echo "Samples: $(jq length ${{ inputs.dataset-path }})"
+
+      - name: Run evaluation
+        id: eval
+        env:
+          LINDR_API_KEY: ${{ secrets.LINDR_API_KEY }}
+          LINDR_API_URL: ${{ secrets.LINDR_API_URL }}
+        run: |
+          set +e
+          OUTPUT=$(lindr eval run \
+            --persona "${{ inputs.persona-id }}" \
+            --dataset "${{ inputs.dataset-path }}" \
+            --threshold "${{ inputs.threshold }}" \
+            --json 2>&1)
+          EXIT_CODE=$?
+          set -e
+
+          echo "$OUTPUT"
+
+          # Extract metrics for summary
+          if echo "$OUTPUT" | jq -e '.evalRun' > /dev/null 2>&1; then
+            DRIFT=$(echo "$OUTPUT" | jq -r '.evalRun.avgDrift // 0')
+            FLAGGED=$(echo "$OUTPUT" | jq -r '.evalRun.flaggedCount // 0')
+            STATUS=$(echo "$OUTPUT" | jq -r '.evalRun.status')
+
+            echo "drift=$DRIFT" >> $GITHUB_OUTPUT
+            echo "flagged=$FLAGGED" >> $GITHUB_OUTPUT
+            echo "status=$STATUS" >> $GITHUB_OUTPUT
+          fi
+
+          if [ "${{ inputs.fail-on-drift }}" = "true" ] && [ $EXIT_CODE -ne 0 ]; then
+            exit $EXIT_CODE
+          fi
+
+      - name: Post summary
+        if: always()
+        run: |
+          echo "## Personality Evaluation Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Metric | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|--------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Status | ${{ steps.eval.outputs.status || 'N/A' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Average Drift | ${{ steps.eval.outputs.drift || 'N/A' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Flagged Samples | ${{ steps.eval.outputs.flagged || 'N/A' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Threshold | ${{ inputs.threshold }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Persona: \`${{ inputs.persona-id }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "Dataset: \`${{ inputs.dataset-path }}\`" >> $GITHUB_STEP_SUMMARY

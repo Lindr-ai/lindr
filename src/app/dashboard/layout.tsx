@@ -12,6 +12,8 @@ import {
   LayoutDashboard,
   Folder,
   FlaskConical,
+  Microscope,
+  ClipboardCheck,
 } from "lucide-react";
 
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -25,6 +27,8 @@ const navigationSections = [
       { name: "Monitoring", href: "/dashboard/monitoring", icon: Radio },
       { name: "Brand Voices", href: "/dashboard/personas", icon: Users },
       { name: "Evals", href: "/dashboard/evals", icon: FlaskConical },
+      { name: "Research", href: "/dashboard/research", icon: Microscope },
+      { name: "Validation", href: "/dashboard/validation", icon: ClipboardCheck },
       { name: "Projects", href: "/dashboard/projects", icon: Folder },
     ],
   },

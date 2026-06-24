@@ -1,0 +1,126 @@
+# Publish SDKs to npm and PyPI
+#
+# Triggered manually or on release
+
+name: Publish SDKs
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish'
+        required: true
+        type: string
+      packages:
+        description: 'Packages to publish (comma-separated: sdk,cli,python)'
+        required: true
+        type: string
+        default: 'sdk,cli,python'
+
+jobs:
+  publish-npm-sdk:
+    name: Publish @lindr/sdk to npm
+    runs-on: ubuntu-latest
+    if: contains(github.event.inputs.packages, 'sdk') || github.event_name == 'release'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: packages/sdk
+
+      - name: Build
+        run: npm run build
+        working-directory: packages/sdk
+
+      - name: Update version
+        if: github.event.inputs.version
+        run: npm version ${{ github.event.inputs.version }} --no-git-tag-version
+        working-directory: packages/sdk
+
+      - name: Publish
+        run: npm publish --access public
+        working-directory: packages/sdk
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  publish-npm-cli:
+    name: Publish @lindr/cli to npm
+    runs-on: ubuntu-latest
+    needs: publish-npm-sdk
+    if: contains(github.event.inputs.packages, 'cli') || github.event_name == 'release'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install SDK dependencies
+        run: npm ci
+        working-directory: packages/sdk
+
+      - name: Build SDK
+        run: npm run build
+        working-directory: packages/sdk
+
+      - name: Install CLI dependencies
+        run: npm ci
+        working-directory: packages/cli
+
+      - name: Build CLI
+        run: npm run build
+        working-directory: packages/cli
+
+      - name: Update version
+        if: github.event.inputs.version
+        run: npm version ${{ github.event.inputs.version }} --no-git-tag-version
+        working-directory: packages/cli
+
+      - name: Publish
+        run: npm publish --access public
+        working-directory: packages/cli
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  publish-pypi:
+    name: Publish to PyPI
+    runs-on: ubuntu-latest
+    if: contains(github.event.inputs.packages, 'python') || github.event_name == 'release'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install build tools
+        run: python -m pip install --upgrade pip build twine
+
+      - name: Update version
+        if: github.event.inputs.version
+        run: |
+          sed -i "s/version = \".*\"/version = \"${{ github.event.inputs.version }}\"/" pyproject.toml
+        working-directory: packages/python-sdk
+
+      - name: Build
+        run: python -m build
+        working-directory: packages/python-sdk
+
+      - name: Publish
+        run: python -m twine upload dist/*
+        working-directory: packages/python-sdk
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}

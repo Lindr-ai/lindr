@@ -1,0 +1,57 @@
+{
+  "name": "@lindr/sdk",
+  "version": "0.1.0",
+  "description": "Official TypeScript/JavaScript SDK for Lindr - LLM personality monitoring",
+  "main": "dist/index.js",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format cjs,esm --dts --clean",
+    "dev": "tsup src/index.ts --format cjs,esm --dts --watch",
+    "lint": "eslint src/",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "lindr",
+    "llm",
+    "ai",
+    "personality",
+    "monitoring",
+    "evaluation",
+    "chatbot",
+    "openai",
+    "anthropic",
+    "langchain"
+  ],
+  "author": "Lindr Team",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lindr-ai/lindr.git",
+    "directory": "packages/sdk"
+  },
+  "bugs": {
+    "url": "https://github.com/lindr-ai/lindr/issues"
+  },
+  "homepage": "https://github.com/lindr-ai/lindr/tree/main/packages/sdk#readme",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "tsup": "^8.0.0",
+    "typescript": "^5.0.0"
+  }
+}
